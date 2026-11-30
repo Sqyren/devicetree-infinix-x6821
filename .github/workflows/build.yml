@@ -40,7 +40,7 @@ jobs:
           remove-haskell: 'true'
           remove-codeql: 'true'
       - name: Build Recovery
-        uses: CaptainThrowback/Action-Recovery-Builder@main
+        uses: CaptainThrowback/Action-Recovery-Builder@master
         with:
           MANIFEST_URL: ${{ github.event.inputs.MANIFEST_URL }}
           MANIFEST_BRANCH: ${{ github.event.inputs.MANIFEST_BRANCH }}
