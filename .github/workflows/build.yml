@@ -8,6 +8,8 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+
       - name: Maximize Build Space
         uses: easimon/maximize-build-space@master
         with:
@@ -31,7 +33,7 @@ jobs:
           mkdir -p /home/runner/work/devicetree-infinix-x6821/twrp && cd /home/runner/work/devicetree-infinix-x6821/twrp
           repo init --depth=1 -u https://github.com -b twrp-12.1
           repo sync -j$(nproc) --force-sync --no-clone-bundle --no-tags
-          git clone https://github.com -b main device/infinix/X6821
+          cp -r /home/runner/work/devicetree-infinix-x6821/devicetree-infinix-x6821 device/infinix/X6821
 
       - name: Compile vendor_boot
         run: |
