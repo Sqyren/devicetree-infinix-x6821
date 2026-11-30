@@ -1,0 +1,56 @@
+name: Build TWRP
+on:
+  workflow_dispatch:
+    inputs:
+      MANIFEST_URL:
+        default: 'https://github.com'
+        required: true
+      MANIFEST_BRANCH:
+        default: 'twrp-12.1'
+        required: true
+      DEVICE_TREE_URL:
+        default: 'https://github.com'
+        required: true
+      DEVICE_TREE_BRANCH:
+        default: 'main'
+        required: true
+      DEVICE_PATH:
+        default: 'device/infinix/X6821'
+        required: true
+      DEVICE_NAME:
+        default: 'X6821'
+        required: true
+      BUILD_TARGET:
+        default: 'vendor_boot'
+        required: true
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - name: Maximize Build Space
+        uses: easimon/maximize-build-space@master
+        with:
+          root-reserve-mb: 1024
+          swap-size-mb: 4096
+          remove-dotnet: 'true'
+          remove-android: 'true'
+          remove-haskell: 'true'
+          remove-codeql: 'true'
+      - name: Build Recovery
+        uses: CaptainThrowback/Action-Recovery-Builder@main
+        with:
+          MANIFEST_URL: ${{ github.event.inputs.MANIFEST_URL }}
+          MANIFEST_BRANCH: ${{ github.event.inputs.MANIFEST_BRANCH }}
+          DEVICE_TREE_URL: ${{ github.event.inputs.DEVICE_TREE_URL }}
+          DEVICE_TREE_BRANCH: ${{ github.event.inputs.DEVICE_TREE_BRANCH }}
+          DEVICE_PATH: ${{ github.event.inputs.DEVICE_PATH }}
+          DEVICE_NAME: ${{ github.event.inputs.DEVICE_NAME }}
+          BUILD_TARGET: ${{ github.event.inputs.BUILD_TARGET }}
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: twrp-X6821-vendor_boot
+          path: work/out/target/product/X6821/*.img
