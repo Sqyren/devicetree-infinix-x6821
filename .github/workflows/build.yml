@@ -63,4 +63,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: twrp-X6821-vendor_boot
-          path: ${{ github.workspace }}/twrp/out/target/product/X6821/*.img
+          path: |
+            ${{ github.workspace }}/twrp/out/target/product/X6821/*.img
+            ${{ github.workspace }}/twrp/out/target/product/X6821/obj/PACKAGING/vendor_ramdisk_fragments_intermediates/recovery.cpio.gz
