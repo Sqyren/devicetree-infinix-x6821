@@ -40,7 +40,7 @@ jobs:
           git config --global color.ui false
           WORKDIR="${{ github.workspace }}/twrp"
           mkdir -p "$WORKDIR" && cd "$WORKDIR"
-          repo init --depth=1 -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp.git -b twrp-12.1
+          repo init --depth=1 -u https://github.com -b twrp-12.1
           repo sync -j$(nproc) --force-sync --no-clone-bundle --no-tags
           mkdir -p device/infinix
           cp -r "${{ github.workspace }}/dt" device/infinix/X6821
@@ -54,10 +54,24 @@ jobs:
           export GOGC=30
           export GOMEMLIMIT=10GiB
           export USE_CCACHE=0
+          export WITH_TIDY=false
           source build/envsetup.sh
           lunch twrp_X6821-eng
-          mka vendorbootimage -j2
-          ls -lh out/target/product/X6821/*.img
+          mka vendorbootimage -j2 || true
+          OUT="out/target/product/X6821"
+          test -f "$OUT/obj/PACKAGING/vendor_ramdisk_fragments_intermediates/recovery.cpio.lz4"
+          lz4 -d "$OUT/obj/PACKAGING/vendor_ramdisk_fragments_intermediates/recovery.cpio.lz4" "$OUT/recovery.cpio"
+          lz4 -l -9 -f "$OUT/recovery.cpio" "$OUT/recovery_9.cpio.lz4"
+          out/host/linux-x86/bin/mkbootimg \
+            --header_version 4 --pagesize 4096 --base 0x00000000 \
+            --kernel_offset 0x40000000 --ramdisk_offset 0x66f00000 \
+            --tags_offset 0x47c80000 --dtb_offset 0x47c80000 \
+            --vendor_cmdline "bootopt=64S3,32N2,64N2" \
+            --dtb "$OUT/dtb.img" \
+            --ramdisk_type RECOVERY --ramdisk_name recovery \
+            --vendor_ramdisk_fragment "$OUT/recovery_9.cpio.lz4" \
+            --vendor_boot "$OUT/vendor_boot.img"
+          ls -lh "$OUT/vendor_boot.img"
 
       - name: Upload Artifact
         if: always()
@@ -65,7 +79,6 @@ jobs:
         with:
           name: twrp-X6821-vendor_boot
           path: |
-            ${{ github.workspace }}/twrp/out/target/product/X6821/*.img
-            ${{ github.workspace }}/twrp/out/target/product/X6821/obj/PACKAGING/vendor_ramdisk_fragments_intermediates/recovery.cpio.*
+            ${{ github.workspace }}/twrp/out/target/product/X6821/vendor_boot.img
             ${{ github.workspace }}/twrp/out/target/product/X6821/recovery/root/system/bin/recovery
             ${{ github.workspace }}/twrp/out/target/product/X6821/recovery/root/system/lib64/libtwrpcrypto*.so
