@@ -40,7 +40,7 @@ jobs:
           git config --global color.ui false
           WORKDIR="${{ github.workspace }}/twrp"
           mkdir -p "$WORKDIR" && cd "$WORKDIR"
-          repo init --depth=1 -u https://github.com -b twrp-12.1
+          repo init --depth=1 -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp.git -b twrp-12.1
           repo sync -j$(nproc) --force-sync --no-clone-bundle --no-tags
           mkdir -p device/infinix
           cp -r "${{ github.workspace }}/dt" device/infinix/X6821
