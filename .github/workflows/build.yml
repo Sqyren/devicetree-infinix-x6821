@@ -65,12 +65,12 @@ jobs:
           cd "${{ github.workspace }}/twrp"
           export ALLOW_MISSING_DEPENDENCIES=true
           export GOGC=30
-          export GOMEMLIMIT=10GiB
+          export GOMEMLIMIT=6GiB
           export USE_CCACHE=0
           export WITH_TIDY=false
           source build/envsetup.sh
           lunch twrp_X6821-eng
-          mka vendorbootimage -j2
+          mka vendorbootimage -j1
 
           DT="$PWD/device/infinix/X6821"
           OUT="$PWD/out/target/product/X6821"
