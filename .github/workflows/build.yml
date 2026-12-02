@@ -40,11 +40,24 @@ jobs:
           git config --global color.ui false
           WORKDIR="${{ github.workspace }}/twrp"
           mkdir -p "$WORKDIR" && cd "$WORKDIR"
-          repo init --depth=1 -u https://github.com -b twrp-12.1
+          GH_HOST="github.com"
+          repo init --depth=1 -u "https://${GH_HOST}/minimal-manifest-twrp/platform_manifest_twrp_aosp.git" -b twrp-12.1
           repo sync -j$(nproc) --force-sync --no-clone-bundle --no-tags
           mkdir -p device/infinix
           cp -r "${{ github.workspace }}/dt" device/infinix/X6821
           rm -rf "${{ github.workspace }}/dt"
+
+      - name: Fetch Stock vendor_ramdisk00 (Optional Secret)
+        env:
+          STOCK_VENDOR_RAMDISK_URL: ${{ secrets.STOCK_VENDOR_RAMDISK_URL }}
+        run: |
+          DT="${{ github.workspace }}/twrp/device/infinix/X6821"
+          if [ -n "$STOCK_VENDOR_RAMDISK_URL" ]; then
+            curl -fL "$STOCK_VENDOR_RAMDISK_URL" -o "$DT/prebuilt/vendor_ramdisk00"
+            echo "Fetched stock vendor_ramdisk00: $(stat -c '%s' "$DT/prebuilt/vendor_ramdisk00") bytes"
+          else
+            echo "STOCK_VENDOR_RAMDISK_URL not set; will build vendor_boot_recovery_only.img + recovery_9.cpio.lz4."
+          fi
 
       - name: Compile vendor_boot
         run: |
@@ -57,28 +70,72 @@ jobs:
           export WITH_TIDY=false
           source build/envsetup.sh
           lunch twrp_X6821-eng
-          mka vendorbootimage -j2 || true
-          OUT="out/target/product/X6821"
-          test -f "$OUT/obj/PACKAGING/vendor_ramdisk_fragments_intermediates/recovery.cpio.lz4"
-          lz4 -d "$OUT/obj/PACKAGING/vendor_ramdisk_fragments_intermediates/recovery.cpio.lz4" "$OUT/recovery.cpio"
+          mka vendorbootimage -j2
+
+          DT="$PWD/device/infinix/X6821"
+          OUT="$PWD/out/target/product/X6821"
+          FRAG="$OUT/obj/PACKAGING/vendor_ramdisk_fragments_intermediates/recovery.cpio.lz4"
+          test -f "$FRAG"
+          lz4 -d -f "$FRAG" "$OUT/recovery.cpio"
           lz4 -l -9 -f "$OUT/recovery.cpio" "$OUT/recovery_9.cpio.lz4"
-          out/host/linux-x86/bin/mkbootimg \
-            --header_version 4 --pagesize 4096 --base 0x00000000 \
-            --kernel_offset 0x40000000 --ramdisk_offset 0x66f00000 \
-            --tags_offset 0x47c80000 --dtb_offset 0x47c80000 \
-            --vendor_cmdline "bootopt=64S3,32N2,64N2" \
-            --dtb "$OUT/dtb.img" \
-            --ramdisk_type RECOVERY --ramdisk_name recovery \
-            --vendor_ramdisk_fragment "$OUT/recovery_9.cpio.lz4" \
-            --vendor_boot "$OUT/vendor_boot.img"
-          ls -lh "$OUT/vendor_boot.img"
+
+          if [ -f "$DT/prebuilt/vendor_ramdisk00" ]; then
+            FINAL_IMG="$OUT/vendor_boot.img"
+            out/host/linux-x86/bin/mkbootimg \
+              --header_version 4 --pagesize 4096 --base 0x00000000 \
+              --kernel_offset 0x40000000 --ramdisk_offset 0x66f00000 \
+              --tags_offset 0x47c80000 --dtb_offset 0x47c80000 \
+              --vendor_cmdline "bootopt=64S3,32N2,64N2" \
+              --dtb "$DT/prebuilt/dtb.img" \
+              --ramdisk_type 1 --ramdisk_name "" \
+              --vendor_ramdisk_fragment "$DT/prebuilt/vendor_ramdisk00" \
+              --ramdisk_type 3 --ramdisk_name recovery \
+              --vendor_ramdisk_fragment "$OUT/recovery_9.cpio.lz4" \
+              --vendor_boot "$FINAL_IMG"
+          else
+            FINAL_IMG="$OUT/vendor_boot_recovery_only.img"
+            echo "WARNING: Single-fragment recovery-only image; MUST be grafted with stock vendor_ramdisk00 before flashing!"
+            out/host/linux-x86/bin/mkbootimg \
+              --header_version 4 --pagesize 4096 --base 0x00000000 \
+              --kernel_offset 0x40000000 --ramdisk_offset 0x66f00000 \
+              --tags_offset 0x47c80000 --dtb_offset 0x47c80000 \
+              --vendor_cmdline "bootopt=64S3,32N2,64N2" \
+              --dtb "$DT/prebuilt/dtb.img" \
+              --ramdisk_type 3 --ramdisk_name recovery \
+              --vendor_ramdisk_fragment "$OUT/recovery_9.cpio.lz4" \
+              --vendor_boot "$FINAL_IMG"
+          fi
+
+      - name: Verify Component & Image Sizes (< 64 MiB)
+        run: |
+          DT="${{ github.workspace }}/twrp/device/infinix/X6821"
+          OUT="${{ github.workspace }}/twrp/out/target/product/X6821"
+          echo "=== Component Sizes (bytes) ==="
+          stat -c "%n: %s bytes" \
+            "$DT/prebuilt/dtb.img" \
+            "$OUT/recovery.cpio" \
+            "$OUT/recovery_9.cpio.lz4"
+          if [ -f "$DT/prebuilt/vendor_ramdisk00" ]; then
+            stat -c "%n: %s bytes" "$DT/prebuilt/vendor_ramdisk00"
+            FINAL_IMG="$OUT/vendor_boot.img"
+          else
+            FINAL_IMG="$OUT/vendor_boot_recovery_only.img"
+          fi
+          stat -c "%n: %s bytes" "$FINAL_IMG"
+          SIZE=$(stat -c "%s" "$FINAL_IMG")
+          MAX=67108864
+          echo "Final image = $SIZE / $MAX bytes"
+          if [ "$SIZE" -gt "$MAX" ]; then
+            echo "ERROR: Image ($SIZE) exceeds 64 MiB limit ($MAX)!"
+            exit 1
+          fi
 
       - name: Upload Artifact
-        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: twrp-X6821-vendor_boot
           path: |
-            ${{ github.workspace }}/twrp/out/target/product/X6821/vendor_boot.img
+            ${{ github.workspace }}/twrp/out/target/product/X6821/vendor_boot*.img
+            ${{ github.workspace }}/twrp/out/target/product/X6821/recovery_9.cpio.lz4
             ${{ github.workspace }}/twrp/out/target/product/X6821/recovery/root/system/bin/recovery
             ${{ github.workspace }}/twrp/out/target/product/X6821/recovery/root/system/lib64/libtwrpcrypto*.so
