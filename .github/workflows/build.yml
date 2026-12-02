@@ -74,9 +74,16 @@ jobs:
 
           DT="$PWD/device/infinix/X6821"
           OUT="$PWD/out/target/product/X6821"
-          FRAG="$OUT/obj/PACKAGING/vendor_ramdisk_fragments_intermediates/recovery.cpio.lz4"
-          test -f "$FRAG"
-          lz4 -d -f "$FRAG" "$OUT/recovery.cpio"
+          FRAG_DIR="$OUT/obj/PACKAGING/vendor_ramdisk_fragments_intermediates"
+          if [ -f "$FRAG_DIR/recovery.cpio.lz4" ]; then
+            lz4 -d -f "$FRAG_DIR/recovery.cpio.lz4" "$OUT/recovery.cpio"
+          elif [ -f "$FRAG_DIR/recovery.cpio.gz" ]; then
+            gzip -dc "$FRAG_DIR/recovery.cpio.gz" > "$OUT/recovery.cpio"
+          else
+            echo "ERROR: No recovery.cpio fragment found in $FRAG_DIR"
+            ls -la "$FRAG_DIR"
+            exit 1
+          fi
           lz4 -l -9 -f "$OUT/recovery.cpio" "$OUT/recovery_9.cpio.lz4"
 
           if [ -f "$DT/prebuilt/vendor_ramdisk00" ]; then
