@@ -64,7 +64,6 @@ jobs:
           export TMPDIR="${{ github.workspace }}/tmp"
           cd "${{ github.workspace }}/twrp"
           export ALLOW_MISSING_DEPENDENCIES=true
-          export GOGC=30
           export GOMEMLIMIT=4GiB
           export GOGC=40
           export USE_CCACHE=0
