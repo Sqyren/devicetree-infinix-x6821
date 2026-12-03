@@ -26,14 +26,6 @@ jobs:
           remove-codeql: 'true'
           remove-docker-images: 'true'
 
-      - name: Enable Cloud Runner ZRAM
-        run: |
-          sudo modprobe zram
-          sudo zramctl /dev/zram0 --algorithm zstd --size 8G
-          sudo mkswap /dev/zram0
-          sudo swapon /dev/zram0
-          free -h
-
       - uses: actions/checkout@v4
         with:
           path: dt
