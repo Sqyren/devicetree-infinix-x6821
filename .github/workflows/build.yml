@@ -26,6 +26,14 @@ jobs:
           remove-codeql: 'true'
           remove-docker-images: 'true'
 
+      - name: Enable Cloud Runner Swapfile
+        run: |
+          sudo fallocate -l 8G /swapfile
+          sudo chmod 600 /swapfile
+          sudo mkswap /swapfile
+          sudo swapon /swapfile
+          free -h
+
       - uses: actions/checkout@v4
         with:
           path: dt
