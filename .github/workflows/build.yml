@@ -65,7 +65,8 @@ jobs:
           cd "${{ github.workspace }}/twrp"
           export ALLOW_MISSING_DEPENDENCIES=true
           export GOGC=30
-          export GOMEMLIMIT=6GiB
+          export GOMEMLIMIT=4GiB
+          export GOGC=40
           export USE_CCACHE=0
           export WITH_TIDY=false
           source build/envsetup.sh
