@@ -26,12 +26,12 @@ jobs:
           remove-codeql: 'true'
           remove-docker-images: 'true'
 
-      - name: Enable Cloud Runner Swapfile
+      - name: Enable Cloud Runner ZRAM
         run: |
-          sudo fallocate -l 8G /mnt/swapfile
-          sudo chmod 600 /mnt/swapfile
-          sudo mkswap /mnt/swapfile
-          sudo swapon /mnt/swapfile
+          sudo modprobe zram
+          sudo zramctl /dev/zram0 --algorithm zstd --size 8G
+          sudo mkswap /dev/zram0
+          sudo swapon /dev/zram0
           free -h
 
       - uses: actions/checkout@v4
@@ -72,7 +72,8 @@ jobs:
           export TMPDIR="${{ github.workspace }}/tmp"
           cd "${{ github.workspace }}/twrp"
           export ALLOW_MISSING_DEPENDENCIES=true
-          export GOMEMLIMIT=4GiB
+          export GOMEMLIMIT=3GiB
+          export LDFLAGS_FOR_TARGET='-Wl,--no-keep-memory'
           export GOGC=40
           export USE_CCACHE=0
           export WITH_TIDY=false
