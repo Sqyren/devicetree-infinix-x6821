@@ -70,7 +70,8 @@ jobs:
           export USE_CCACHE=0
           export WITH_TIDY=false
           source build/envsetup.sh
-          lunch twrp_X6821-ap2a-eng || lunch twrp_X6821-trunk_staging-eng
+          export TARGET_RELEASE=none
+          lunch twrp_X6821-none-eng || lunch twrp_X6821-eng
           mka vendorbootimage -j1
 
           DT="$PWD/device/infinix/X6821"
