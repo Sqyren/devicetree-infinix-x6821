@@ -26,6 +26,15 @@ jobs:
           remove-codeql: 'true'
           remove-docker-images: 'true'
 
+      - name: Enable Cloud Runner Workspace Swapfile
+        run: |
+          df -h "${{ github.workspace }}"
+          sudo fallocate -l 8G "${{ github.workspace }}/swapfile"
+          sudo chmod 600 "${{ github.workspace }}/swapfile"
+          sudo mkswap "${{ github.workspace }}/swapfile"
+          sudo swapon "${{ github.workspace }}/swapfile"
+          free -h
+
       - uses: actions/checkout@v4
         with:
           path: dt
