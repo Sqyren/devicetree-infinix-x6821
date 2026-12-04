@@ -26,6 +26,15 @@ jobs:
           remove-codeql: 'true'
           remove-docker-images: 'true'
 
+      - name: Enable Cloud Runner Temp Swapfile
+        run: |
+          df -h "$RUNNER_TEMP"
+          sudo fallocate -l 8G "$RUNNER_TEMP/swapfile"
+          sudo chmod 600 "$RUNNER_TEMP/swapfile"
+          sudo mkswap "$RUNNER_TEMP/swapfile"
+          sudo swapon "$RUNNER_TEMP/swapfile"
+          free -h
+
       - uses: actions/checkout@v4
         with:
           path: dt
