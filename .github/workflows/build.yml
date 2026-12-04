@@ -30,7 +30,7 @@ jobs:
         with:
           path: dt
 
-      - name: Sync TWRP 14 & Device Tree
+      - name: Sync TWRP 14.1 & Device Tree
         run: |
           df -h
           export TMPDIR="${{ github.workspace }}/tmp"
@@ -41,7 +41,7 @@ jobs:
           WORKDIR="${{ github.workspace }}/twrp"
           mkdir -p "$WORKDIR" && cd "$WORKDIR"
           GH_HOST="github.com"
-          repo init --depth=1 -u "https://${GH_HOST}/minimal-manifest-twrp/platform_manifest_twrp_aosp.git" -b twrp-14
+          repo init --depth=1 -u "https://${GH_HOST}/minimal-manifest-twrp/platform_manifest_twrp_aosp.git" -b twrp-14.1
           repo sync -j$(nproc) --force-sync --no-clone-bundle --no-tags
           mkdir -p device/infinix
           cp -r "${{ github.workspace }}/dt" device/infinix/X6821
@@ -70,8 +70,7 @@ jobs:
           export USE_CCACHE=0
           export WITH_TIDY=false
           source build/envsetup.sh
-          export TARGET_RELEASE=none
-          lunch twrp_X6821-none-eng || lunch twrp_X6821-eng
+          lunch twrp_X6821-ap2a-eng
           mka vendorbootimage -j1
 
           DT="$PWD/device/infinix/X6821"
