@@ -51,8 +51,16 @@ jobs:
           mkdir -p "$WORKDIR" && cd "$WORKDIR"
           GH_HOST="github.com"
           repo init --depth=1 -u "https://${GH_HOST}/minimal-manifest-twrp/platform_manifest_twrp_aosp.git" -b twrp-14.1
-          repo sync -j2 --force-sync --no-clone-bundle --no-tags
-          rm -rf .repo/projects .repo/project-objects
+          mkdir -p .repo/local_manifests
+          cat << 'XML' > .repo/local_manifests/slim.xml
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest>
+  <remove-project name="platform/prebuilts/rust" />
+  <remove-project name="platform/external/deqp" />
+</manifest>
+XML
+          repo sync -c -j4 --force-sync --no-clone-bundle --no-tags --optimized-fetch
+          rm -rf .repo/projects .repo/project-objects test
           mkdir -p device/infinix
           cp -r "${{ github.workspace }}/dt" device/infinix/X6821
           rm -rf "${{ github.workspace }}/dt"
