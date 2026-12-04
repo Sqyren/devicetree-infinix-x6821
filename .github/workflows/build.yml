@@ -30,7 +30,7 @@ jobs:
         with:
           path: dt
 
-      - name: Sync TWRP 12.1 & Device Tree
+      - name: Sync TWRP 14 & Device Tree
         run: |
           df -h
           export TMPDIR="${{ github.workspace }}/tmp"
@@ -41,7 +41,7 @@ jobs:
           WORKDIR="${{ github.workspace }}/twrp"
           mkdir -p "$WORKDIR" && cd "$WORKDIR"
           GH_HOST="github.com"
-          repo init --depth=1 -u "https://${GH_HOST}/minimal-manifest-twrp/platform_manifest_twrp_aosp.git" -b twrp-12.1
+          repo init --depth=1 -u "https://${GH_HOST}/minimal-manifest-twrp/platform_manifest_twrp_aosp.git" -b twrp-14
           repo sync -j$(nproc) --force-sync --no-clone-bundle --no-tags
           mkdir -p device/infinix
           cp -r "${{ github.workspace }}/dt" device/infinix/X6821
