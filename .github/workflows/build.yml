@@ -29,7 +29,7 @@ jobs:
       - name: Enable Cloud Runner Workspace Swapfile
         run: |
           df -h "${{ github.workspace }}"
-          sudo fallocate -l 8G "${{ github.workspace }}/swapfile"
+          sudo fallocate -l 16G "${{ github.workspace }}/swapfile"
           sudo chmod 600 "${{ github.workspace }}/swapfile"
           sudo mkswap "${{ github.workspace }}/swapfile"
           sudo swapon "${{ github.workspace }}/swapfile"
@@ -74,6 +74,7 @@ jobs:
           cd "${{ github.workspace }}/twrp"
           export ALLOW_MISSING_DEPENDENCIES=true
           export GOMEMLIMIT=2GiB
+          export MALLOC_ARENA_MAX=2
           export SOONG_UI_NINJA_ARGS='-j1'
           export LDFLAGS_FOR_TARGET='-Wl,--no-keep-memory'
           export GOGC=30
