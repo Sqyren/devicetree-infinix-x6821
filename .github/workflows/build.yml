@@ -29,7 +29,7 @@ jobs:
       - name: Enable Cloud Runner Workspace Swapfile
         run: |
           df -h "${{ github.workspace }}"
-          sudo fallocate -l 16G "${{ github.workspace }}/swapfile"
+          sudo fallocate -l 6G "${{ github.workspace }}/swapfile"
           sudo chmod 600 "${{ github.workspace }}/swapfile"
           sudo mkswap "${{ github.workspace }}/swapfile"
           sudo swapon "${{ github.workspace }}/swapfile"
@@ -52,6 +52,7 @@ jobs:
           GH_HOST="github.com"
           repo init --depth=1 -u "https://${GH_HOST}/minimal-manifest-twrp/platform_manifest_twrp_aosp.git" -b twrp-14.1
           repo sync -j2 --force-sync --no-clone-bundle --no-tags
+          rm -rf .repo/projects .repo/project-objects
           mkdir -p device/infinix
           cp -r "${{ github.workspace }}/dt" device/infinix/X6821
           rm -rf "${{ github.workspace }}/dt"
