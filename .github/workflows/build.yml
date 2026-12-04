@@ -42,7 +42,7 @@ jobs:
           mkdir -p "$WORKDIR" && cd "$WORKDIR"
           GH_HOST="github.com"
           repo init --depth=1 -u "https://${GH_HOST}/minimal-manifest-twrp/platform_manifest_twrp_aosp.git" -b twrp-14.1
-          repo sync -j$(nproc) --force-sync --no-clone-bundle --no-tags
+          repo sync -j2 --force-sync --no-clone-bundle --no-tags
           mkdir -p device/infinix
           cp -r "${{ github.workspace }}/dt" device/infinix/X6821
           rm -rf "${{ github.workspace }}/dt"
@@ -64,9 +64,10 @@ jobs:
           export TMPDIR="${{ github.workspace }}/tmp"
           cd "${{ github.workspace }}/twrp"
           export ALLOW_MISSING_DEPENDENCIES=true
-          export GOMEMLIMIT=3GiB
+          export GOMEMLIMIT=2GiB
+          export SOONG_UI_NINJA_ARGS='-j1'
           export LDFLAGS_FOR_TARGET='-Wl,--no-keep-memory'
-          export GOGC=40
+          export GOGC=30
           export USE_CCACHE=0
           export WITH_TIDY=false
           source build/envsetup.sh
