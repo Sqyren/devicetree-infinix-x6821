@@ -26,20 +26,11 @@ jobs:
           remove-codeql: 'true'
           remove-docker-images: 'true'
 
-      - name: Enable Cloud Runner Workspace Swapfile
-        run: |
-          df -h "${{ github.workspace }}"
-          sudo fallocate -l 6G "${{ github.workspace }}/swapfile"
-          sudo chmod 600 "${{ github.workspace }}/swapfile"
-          sudo mkswap "${{ github.workspace }}/swapfile"
-          sudo swapon "${{ github.workspace }}/swapfile"
-          free -h
-
       - uses: actions/checkout@v4
         with:
           path: dt
 
-      - name: Sync TWRP 14.1 & Device Tree
+      - name: Sync TWRP 12.1 & Device Tree
         run: |
           df -h
           export TMPDIR="${{ github.workspace }}/tmp"
@@ -50,14 +41,22 @@ jobs:
           WORKDIR="${{ github.workspace }}/twrp"
           mkdir -p "$WORKDIR" && cd "$WORKDIR"
           GH_HOST="github.com"
-          repo init --depth=1 -u "https://${GH_HOST}/minimal-manifest-twrp/platform_manifest_twrp_aosp.git" -b twrp-14.1
-          mkdir -p .repo/local_manifests
-          printf '<?xml version="1.0" encoding="UTF-8"?><manifest><remove-project name="platform/prebuilts/rust"/></manifest>\n' > .repo/local_manifests/slim.xml
-          repo sync -c -j4 --force-sync --no-clone-bundle --no-tags --optimized-fetch
-          rm -rf .repo/projects .repo/project-objects test/vts* test/cts* test/mts* test/suite_harness
+          repo init --depth=1 -u "https://${GH_HOST}/minimal-manifest-twrp/platform_manifest_twrp_aosp.git" -b twrp-12.1
+          repo sync -j$(nproc) --force-sync --no-clone-bundle --no-tags
           mkdir -p device/infinix
           cp -r "${{ github.workspace }}/dt" device/infinix/X6821
-          rm -rf "${{ github.workspace }}/dt"
+          python3 - << 'PATCH'
+with open("bootable/recovery/twrp-functions.cpp", "r") as f:
+    src = f.read()
+old = "int TWFunc::Wait_For_Keymaster()"
+if old in src:
+    idx = src.index(old)
+    brace = src.index("{", idx)
+    src = src[:brace+1] + '\n\tLOGINFO("Skipping HIDL Wait_For_Keymaster on AIDL KeyMint device\\n");\n\treturn 0;\n' + src[brace+1:]
+    with open("bootable/recovery/twrp-functions.cpp", "w") as f:
+        f.write(src)
+    print("Patched Wait_For_Keymaster successfully")
+PATCH
 
       - name: Fetch Stock vendor_ramdisk00 (Optional Secret)
         env:
@@ -76,15 +75,13 @@ jobs:
           export TMPDIR="${{ github.workspace }}/tmp"
           cd "${{ github.workspace }}/twrp"
           export ALLOW_MISSING_DEPENDENCIES=true
-          export GOMEMLIMIT=2GiB
-          export MALLOC_ARENA_MAX=2
-          export SOONG_UI_NINJA_ARGS='-j1'
+          export GOMEMLIMIT=3GiB
           export LDFLAGS_FOR_TARGET='-Wl,--no-keep-memory'
-          export GOGC=30
+          export GOGC=40
           export USE_CCACHE=0
           export WITH_TIDY=false
           source build/envsetup.sh
-          lunch twrp_X6821-ap2a-eng
+          lunch twrp_X6821-eng
           mka vendorbootimage -j1
 
           DT="$PWD/device/infinix/X6821"
