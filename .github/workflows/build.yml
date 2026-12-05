@@ -46,7 +46,7 @@ jobs:
           mkdir -p device/infinix
           cp -r "${{ github.workspace }}/dt" device/infinix/X6821
           rm -rf "${{ github.workspace }}/dt"
-          python3 -c 'p="bootable/recovery/twrp-functions.cpp"; s=open(p).read(); k="int TWFunc::Wait_For_Keymaster()"; i=s.index(k); b=s.index("{",i); open(p,"w").write(s[:b+1]+"\n\tLOGINFO(\"Skipping HIDL Wait_For_Keymaster on AIDL KeyMint device\\n\");\n\treturn 0;\n"+s[b+1:]); print("Patched Wait_For_Keymaster")'
+          python3 -c 'p="bootable/recovery/twrp-functions.cpp"; s=open(p).read(); import glob,re; files=glob.glob("bootable/recovery/**/*.cpp",recursive=True); [open(f,"w").write(re.sub(r"(void|int|bool)\s+TWFunc::Wait_For_Keymaster\s*\([^)]*\)\s*\{", r"\g<0>\n\tLOGINFO(\"Skipping HIDL Wait_For_Keymaster on AIDL KeyMint\\n\");\n\treturn;", open(f).read())) for f in files if "TWFunc::Wait_For_Keymaster" in open(f).read()]; print("Patched Wait_For_Keymaster")'
 
       - name: Fetch Stock vendor_ramdisk00 (Optional Secret)
         env:
