@@ -45,18 +45,8 @@ jobs:
           repo sync -j$(nproc) --force-sync --no-clone-bundle --no-tags
           mkdir -p device/infinix
           cp -r "${{ github.workspace }}/dt" device/infinix/X6821
-          python3 - << 'PATCH'
-with open("bootable/recovery/twrp-functions.cpp", "r") as f:
-    src = f.read()
-old = "int TWFunc::Wait_For_Keymaster()"
-if old in src:
-    idx = src.index(old)
-    brace = src.index("{", idx)
-    src = src[:brace+1] + '\n\tLOGINFO("Skipping HIDL Wait_For_Keymaster on AIDL KeyMint device\\n");\n\treturn 0;\n' + src[brace+1:]
-    with open("bootable/recovery/twrp-functions.cpp", "w") as f:
-        f.write(src)
-    print("Patched Wait_For_Keymaster successfully")
-PATCH
+          rm -rf "${{ github.workspace }}/dt"
+          python3 -c 'p="bootable/recovery/twrp-functions.cpp"; s=open(p).read(); k="int TWFunc::Wait_For_Keymaster()"; i=s.index(k); b=s.index("{",i); open(p,"w").write(s[:b+1]+"\n\tLOGINFO(\"Skipping HIDL Wait_For_Keymaster on AIDL KeyMint device\\n\");\n\treturn 0;\n"+s[b+1:]); print("Patched Wait_For_Keymaster")'
 
       - name: Fetch Stock vendor_ramdisk00 (Optional Secret)
         env:
