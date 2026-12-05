@@ -1,14 +1,7 @@
-#
-# Copyright (C) 2026 The Android Open Source Project
-# Copyright (C) 2026 SebaUbuntu's TWRP device tree generator
-#
-# SPDX-License-Identifier: Apache-2.0
-#
-
 PRODUCT_MAKEFILES := \
-    $(LOCAL_DIR)/fox_X6821.mk
+    $(LOCAL_DIR)/fox_X6821.mk \
+    $(LOCAL_DIR)/twrp_X6821.mk
 
 COMMON_LUNCH_CHOICES := \
-    twrp_X6821-user \
-    twrp_X6821-userdebug \
-    fox_X6821-eng
+    fox_X6821-eng \
+    twrp_X6821-eng

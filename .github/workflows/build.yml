@@ -72,7 +72,7 @@ jobs:
           export USE_CCACHE=0
           export WITH_TIDY=false
           source build/envsetup.sh
-          lunch fox_X6821-eng
+          lunch fox_X6821-eng || lunch twrp_X6821-eng
           mka vendorbootimage -j1
 
           OUT="$PWD/out/target/product/X6821"
