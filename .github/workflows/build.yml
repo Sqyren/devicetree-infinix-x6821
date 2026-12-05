@@ -54,7 +54,7 @@ jobs:
           mkdir -p .repo/local_manifests
           printf '<?xml version="1.0" encoding="UTF-8"?><manifest><remove-project name="platform/prebuilts/rust"/></manifest>\n' > .repo/local_manifests/slim.xml
           repo sync -c -j4 --force-sync --no-clone-bundle --no-tags --optimized-fetch
-          rm -rf .repo/projects .repo/project-objects test
+          rm -rf .repo/projects .repo/project-objects test/vts* test/cts* test/mts* test/suite_harness
           mkdir -p device/infinix
           cp -r "${{ github.workspace }}/dt" device/infinix/X6821
           rm -rf "${{ github.workspace }}/dt"
