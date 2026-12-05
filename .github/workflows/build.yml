@@ -50,14 +50,17 @@ jobs:
           cd "${{ github.workspace }}/ofox_sync"
           yes "" | ./orangefox_sync.sh --branch 12.1 --path "${{ github.workspace }}/fox"
           ls -la "${{ github.workspace }}/fox"
-          mkdir -p "${{ github.workspace }}/fox/device/infinix"
-          cp -r "${{ github.workspace }}/dt" "${{ github.workspace }}/fox/device/infinix/X6821"
+          FOX_DIR=$(dirname $(dirname $(find "${{ github.workspace }}/fox" -maxdepth 4 -path "*/build/envsetup.sh" | head -n 1)))
+          echo "Detected FOX_DIR=$FOX_DIR"
+          mkdir -p "$FOX_DIR/device/infinix"
+          cp -r "${{ github.workspace }}/dt" "$FOX_DIR/device/infinix/X6821"
           rm -rf "${{ github.workspace }}/dt"
 
       - name: Compile OrangeFox vendor_boot
         run: |
           export TMPDIR="${{ github.workspace }}/tmp"
-          cd "${{ github.workspace }}/fox"
+          FOX_DIR=$(dirname $(dirname $(find "${{ github.workspace }}/fox" -maxdepth 4 -path "*/build/envsetup.sh" | head -n 1)))
+          cd "$FOX_DIR"
           export ALLOW_MISSING_DEPENDENCIES=true
           export FOX_BUILD_DEVICE=X6821
           export FOX_VARIANT=A13
@@ -92,7 +95,7 @@ jobs:
         with:
           name: OrangeFox-X6821-vendor_boot
           path: |
-            ${{ github.workspace }}/fox/out/target/product/X6821/recovery_9.cpio.lz4
-            ${{ github.workspace }}/fox/out/target/product/X6821/OrangeFox*.zip
-            ${{ github.workspace }}/fox/out/target/product/X6821/OrangeFox*.img
+            ${{ github.workspace }}/fox/**/out/target/product/X6821/recovery_9.cpio.lz4
+            ${{ github.workspace }}/fox/**/out/target/product/X6821/OrangeFox*.zip
+            ${{ github.workspace }}/fox/**/out/target/product/X6821/OrangeFox*.img
           if-no-files-found: warn
