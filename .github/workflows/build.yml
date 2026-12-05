@@ -49,7 +49,7 @@ jobs:
           git clone --depth=1 "https://${GL_HOST}/OrangeFox/sync.git" "${{ github.workspace }}/ofox_sync"
           cd "${{ github.workspace }}/ofox_sync"
           ./orangefox_sync.sh --branch 12.1 --path "${{ github.workspace }}/fox"
-          FOX_DIR=$(dirname $(dirname $(find "${{ github.workspace }}/fox" -maxdepth 4 -path "*/build/envsetup.sh" | head -n 1)))
+          FOX_DIR=$(dirname $(dirname $(find "${{ github.workspace }}/fox" -maxdepth 3 -path "*/build/envsetup.sh" | head -n 1)))
           echo "Detected FOX_DIR=$FOX_DIR"
           mkdir -p "$FOX_DIR/device/infinix"
           cp -r "${{ github.workspace }}/dt" "$FOX_DIR/device/infinix/X6821"
@@ -58,7 +58,7 @@ jobs:
       - name: Compile OrangeFox vendor_boot
         run: |
           export TMPDIR="${{ github.workspace }}/tmp"
-          FOX_DIR=$(dirname $(dirname $(find "${{ github.workspace }}/fox" -maxdepth 4 -path "*/build/envsetup.sh" | head -n 1)))
+          FOX_DIR=$(dirname $(dirname $(find "${{ github.workspace }}/fox" -maxdepth 3 -path "*/build/envsetup.sh" | head -n 1)))
           cd "$FOX_DIR"
           export ALLOW_MISSING_DEPENDENCIES=true
           export FOX_BUILD_DEVICE=X6821
