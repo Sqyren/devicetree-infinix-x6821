@@ -45,19 +45,21 @@ jobs:
           git config --global user.name "Sqyren"
           git config --global user.email "Sqyren@https://github.com"
           git config --global color.ui false
-          WORKDIR="${{ github.workspace }}/fox"
-          mkdir -p "$WORKDIR" && cd "$WORKDIR"
           GL_HOST="gitlab.com"
-          repo init --depth=1 -u "https://${GL_HOST}/OrangeFox/Manifest.git" -b fox_12.1
-          repo sync -c -j4 --force-sync --no-clone-bundle --no-tags
-          mkdir -p device/infinix
-          cp -r "${{ github.workspace }}/dt" device/infinix/X6821
+          git clone --depth=1 "https://${GL_HOST}/OrangeFox/sync.git" "${{ github.workspace }}/ofox_sync"
+          cd "${{ github.workspace }}/ofox_sync"
+          ./orangefox_sync.sh --branch fox_12.1 --path "${{ github.workspace }}/fox"
+          FOX_DIR=$(dirname $(dirname $(find "${{ github.workspace }}/fox" -maxdepth 4 -path "*/build/envsetup.sh" | head -n 1)))
+          echo "Detected FOX_DIR=$FOX_DIR"
+          mkdir -p "$FOX_DIR/device/infinix"
+          cp -r "${{ github.workspace }}/dt" "$FOX_DIR/device/infinix/X6821"
           rm -rf "${{ github.workspace }}/dt"
 
       - name: Compile OrangeFox vendor_boot
         run: |
           export TMPDIR="${{ github.workspace }}/tmp"
-          cd "${{ github.workspace }}/fox"
+          FOX_DIR=$(dirname $(dirname $(find "${{ github.workspace }}/fox" -maxdepth 4 -path "*/build/envsetup.sh" | head -n 1)))
+          cd "$FOX_DIR"
           export ALLOW_MISSING_DEPENDENCIES=true
           export FOX_BUILD_DEVICE=X6821
           export FOX_VARIANT=A13
