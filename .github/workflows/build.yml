@@ -1,4 +1,4 @@
-name: Build TWRP
+name: Build OrangeFox
 on:
   workflow_dispatch:
 
@@ -11,7 +11,7 @@ jobs:
       - name: Install Build Packages
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends bc bison build-essential ccache curl flex g++-multilib gcc-multilib git git-lfs gnupg gperf lib32ncurses5-dev lib32readline-dev lib32z1-dev liblz4-tool libncurses5 libncurses5-dev libssl-dev libxml2 libxml2-utils lzop pngcrush repo rsync schedtool squashfs-tools xsltproc zip zlib1g-dev python3 python-is-python3
+          sudo apt-get install -y --no-install-recommends bc bison build-essential ccache curl flex g++-multilib gcc-multilib git git-lfs gnupg gperf lib32ncurses5-dev lib32readline-dev lib32z1-dev liblz4-tool libncurses5 libncurses5-dev libssl-dev libxml2 libxml2-utils lzop pngcrush repo rsync schedtool squashfs-tools xsltproc zip zlib1g-dev python3 python-is-python3 aria2
           sudo apt-get clean
           sudo rm -rf /var/lib/apt/lists/*
 
@@ -38,52 +38,39 @@ jobs:
         with:
           path: dt
 
-      - name: Sync TWRP 12.1 & Device Tree
+      - name: Sync OrangeFox 12.1 & Device Tree
         run: |
-          df -h
           export TMPDIR="${{ github.workspace }}/tmp"
           mkdir -p "$TMPDIR"
           git config --global user.name "Sqyren"
-          git config --global user.email "Sqyren@://github.com"
+          git config --global user.email "Sqyren@https://github.com"
           git config --global color.ui false
-          WORKDIR="${{ github.workspace }}/twrp"
-          mkdir -p "$WORKDIR" && cd "$WORKDIR"
-          GH_HOST="github.com"
-          repo init --depth=1 -u "https://${GH_HOST}/minimal-manifest-twrp/platform_manifest_twrp_aosp.git" -b twrp-12.1
-          repo sync -j$(nproc) --force-sync --no-clone-bundle --no-tags
-          mkdir -p device/infinix
-          cp -r "${{ github.workspace }}/dt" device/infinix/X6821
+          git clone --depth=1 https://gitlab.com "${{ github.workspace }}/ofox_sync"
+          cd "${{ github.workspace }}/ofox_sync"
+          ./orangefox_sync.sh --branch 12.1 --path "${{ github.workspace }}/fox"
+          mkdir -p "${{ github.workspace }}/fox/device/infinix"
+          cp -r "${{ github.workspace }}/dt" "${{ github.workspace }}/fox/device/infinix/X6821"
           rm -rf "${{ github.workspace }}/dt"
-          python3 -c 'p="bootable/recovery/twrp-functions.cpp"; s=open(p).read(); import glob,re; files=glob.glob("bootable/recovery/**/*.cpp",recursive=True); [open(f,"w").write(re.sub(r"(void|int|bool)\s+TWFunc::Wait_For_Keymaster\s*\([^)]*\)\s*\{", r"\g<0>\n\tLOGINFO(\"Skipping HIDL Wait_For_Keymaster on AIDL KeyMint\\n\");\n\treturn;", open(f).read())) for f in files if "TWFunc::Wait_For_Keymaster" in open(f).read()]; print("Patched Wait_For_Keymaster")'
 
-      - name: Fetch Stock vendor_ramdisk00 (Optional Secret)
-        env:
-          STOCK_VENDOR_RAMDISK_URL: ${{ secrets.STOCK_VENDOR_RAMDISK_URL }}
-        run: |
-          DT="${{ github.workspace }}/twrp/device/infinix/X6821"
-          if [ -n "$STOCK_VENDOR_RAMDISK_URL" ]; then
-            curl -fL "$STOCK_VENDOR_RAMDISK_URL" -o "$DT/prebuilt/vendor_ramdisk00"
-            echo "Fetched stock vendor_ramdisk00: $(stat -c '%s' "$DT/prebuilt/vendor_ramdisk00") bytes"
-          else
-            echo "STOCK_VENDOR_RAMDISK_URL not set; will build vendor_boot_recovery_only.img + recovery_9.cpio.lz4."
-          fi
-
-      - name: Compile vendor_boot
+      - name: Compile OrangeFox vendor_boot
         run: |
           export TMPDIR="${{ github.workspace }}/tmp"
-          cd "${{ github.workspace }}/twrp"
+          cd "${{ github.workspace }}/fox"
           export ALLOW_MISSING_DEPENDENCIES=true
+          export FOX_BUILD_DEVICE=X6821
+          export FOX_VARIANT=A13
+          export OF_AB_DEVICE=1
+          export OF_VIRTUAL_AB_DEVICE=1
           export GOMEMLIMIT=2GiB
           export MALLOC_ARENA_MAX=2
-          export LDFLAGS_FOR_TARGET='-Wl,--no-keep-memory'
-          export GOGC=40
+          export SOONG_UI_NINJA_ARGS='-j1'
+          export GOGC=30
           export USE_CCACHE=0
           export WITH_TIDY=false
           source build/envsetup.sh
-          lunch twrp_X6821-eng
+          lunch fox_X6821-eng
           mka vendorbootimage -j1
 
-          DT="$PWD/device/infinix/X6821"
           OUT="$PWD/out/target/product/X6821"
           FRAG_DIR="$OUT/obj/PACKAGING/vendor_ramdisk_fragments_intermediates"
           if [ -f "$FRAG_DIR/recovery.cpio.lz4" ]; then
@@ -96,64 +83,14 @@ jobs:
             exit 1
           fi
           lz4 -l -9 -f "$OUT/recovery.cpio" "$OUT/recovery_9.cpio.lz4"
-
-          if [ -f "$DT/prebuilt/vendor_ramdisk00" ]; then
-            FINAL_IMG="$OUT/vendor_boot.img"
-            out/host/linux-x86/bin/mkbootimg \
-              --header_version 4 --pagesize 4096 --base 0x00000000 \
-              --kernel_offset 0x40000000 --ramdisk_offset 0x66f00000 \
-              --tags_offset 0x47c80000 --dtb_offset 0x47c80000 \
-              --vendor_cmdline "bootopt=64S3,32N2,64N2" \
-              --dtb "$DT/prebuilt/dtb.img" \
-              --ramdisk_type 1 --ramdisk_name "" \
-              --vendor_ramdisk_fragment "$DT/prebuilt/vendor_ramdisk00" \
-              --ramdisk_type 3 --ramdisk_name recovery \
-              --vendor_ramdisk_fragment "$OUT/recovery_9.cpio.lz4" \
-              --vendor_boot "$FINAL_IMG"
-          else
-            FINAL_IMG="$OUT/vendor_boot_recovery_only.img"
-            echo "WARNING: Single-fragment recovery-only image; MUST be grafted with stock vendor_ramdisk00 before flashing!"
-            out/host/linux-x86/bin/mkbootimg \
-              --header_version 4 --pagesize 4096 --base 0x00000000 \
-              --kernel_offset 0x40000000 --ramdisk_offset 0x66f00000 \
-              --tags_offset 0x47c80000 --dtb_offset 0x47c80000 \
-              --vendor_cmdline "bootopt=64S3,32N2,64N2" \
-              --dtb "$DT/prebuilt/dtb.img" \
-              --ramdisk_type 3 --ramdisk_name recovery \
-              --vendor_ramdisk_fragment "$OUT/recovery_9.cpio.lz4" \
-              --vendor_boot "$FINAL_IMG"
-          fi
-
-      - name: Verify Component & Image Sizes (< 64 MiB)
-        run: |
-          DT="${{ github.workspace }}/twrp/device/infinix/X6821"
-          OUT="${{ github.workspace }}/twrp/out/target/product/X6821"
-          echo "=== Component Sizes (bytes) ==="
-          stat -c "%n: %s bytes" \
-            "$DT/prebuilt/dtb.img" \
-            "$OUT/recovery.cpio" \
-            "$OUT/recovery_9.cpio.lz4"
-          if [ -f "$DT/prebuilt/vendor_ramdisk00" ]; then
-            stat -c "%n: %s bytes" "$DT/prebuilt/vendor_ramdisk00"
-            FINAL_IMG="$OUT/vendor_boot.img"
-          else
-            FINAL_IMG="$OUT/vendor_boot_recovery_only.img"
-          fi
-          stat -c "%n: %s bytes" "$FINAL_IMG"
-          SIZE=$(stat -c "%s" "$FINAL_IMG")
-          MAX=67108864
-          echo "Final image = $SIZE / $MAX bytes"
-          if [ "$SIZE" -gt "$MAX" ]; then
-            echo "ERROR: Image ($SIZE) exceeds 64 MiB limit ($MAX)!"
-            exit 1
-          fi
+          stat -c "%n: %s bytes" "$OUT/recovery.cpio" "$OUT/recovery_9.cpio.lz4"
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: twrp-X6821-vendor_boot
+          name: OrangeFox-X6821-vendor_boot
           path: |
-            ${{ github.workspace }}/twrp/out/target/product/X6821/vendor_boot*.img
-            ${{ github.workspace }}/twrp/out/target/product/X6821/recovery_9.cpio.lz4
-            ${{ github.workspace }}/twrp/out/target/product/X6821/recovery/root/system/bin/recovery
-            ${{ github.workspace }}/twrp/out/target/product/X6821/recovery/root/system/lib64/libtwrpcrypto*.so
+            ${{ github.workspace }}/fox/out/target/product/X6821/recovery_9.cpio.lz4
+            ${{ github.workspace }}/fox/out/target/product/X6821/OrangeFox*.zip
+            ${{ github.workspace }}/fox/out/target/product/X6821/OrangeFox*.img
+          if-no-files-found: warn

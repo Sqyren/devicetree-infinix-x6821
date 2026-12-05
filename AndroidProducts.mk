@@ -6,9 +6,9 @@
 #
 
 PRODUCT_MAKEFILES := \
-    $(LOCAL_DIR)/twrp_X6821.mk
+    $(LOCAL_DIR)/fox_X6821.mk
 
 COMMON_LUNCH_CHOICES := \
     twrp_X6821-user \
     twrp_X6821-userdebug \
-    twrp_X6821-eng
+    fox_X6821-eng
