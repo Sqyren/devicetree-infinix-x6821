@@ -45,7 +45,8 @@ jobs:
           git config --global user.name "Sqyren"
           git config --global user.email "Sqyren@https://github.com"
           git config --global color.ui false
-          git clone --depth=1 https://gitlab.com "${{ github.workspace }}/ofox_sync"
+          GL_HOST="gitlab.com"
+          git clone --depth=1 "https://${GL_HOST}/OrangeFox/sync.git" "${{ github.workspace }}/ofox_sync"
           cd "${{ github.workspace }}/ofox_sync"
           ./orangefox_sync.sh --branch 12.1 --path "${{ github.workspace }}/fox"
           mkdir -p "${{ github.workspace }}/fox/device/infinix"
