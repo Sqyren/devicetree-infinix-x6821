@@ -63,7 +63,7 @@ jobs:
           export ALLOW_MISSING_DEPENDENCIES=true
           export FOX_BUILD_DEVICE=X6821
           export FOX_VARIANT=A13
-          export OF_AB_DEVICE=1
+          export FOX_AB_DEVICE=1
           export FOX_VIRTUAL_AB_DEVICE=1
           export GOMEMLIMIT=2GiB
           export MALLOC_ARENA_MAX=2
