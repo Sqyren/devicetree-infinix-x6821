@@ -48,7 +48,7 @@ jobs:
           GL_HOST="gitlab.com"
           git clone --depth=1 "https://${GL_HOST}/OrangeFox/sync.git" "${{ github.workspace }}/ofox_sync"
           cd "${{ github.workspace }}/ofox_sync"
-          ./orangefox_sync.sh --branch fox_12.1 --path "${{ github.workspace }}/fox"
+          ./orangefox_sync.sh --branch 12.1 --path "${{ github.workspace }}/fox"
           FOX_DIR=$(dirname $(dirname $(find "${{ github.workspace }}/fox" -maxdepth 4 -path "*/build/envsetup.sh" | head -n 1)))
           echo "Detected FOX_DIR=$FOX_DIR"
           mkdir -p "$FOX_DIR/device/infinix"
