@@ -90,13 +90,12 @@ jobs:
           fi
           lz4 -l -9 -f "$OUT/recovery.cpio" "$OUT/recovery_9.cpio.lz4"
           stat -c "%n: %s bytes" "$OUT/recovery.cpio" "$OUT/recovery_9.cpio.lz4"
+          mkdir -p "${{ github.workspace }}/out_artifact"
+          cp -f "$OUT/recovery_9.cpio.lz4" "${{ github.workspace }}/out_artifact/"
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
           name: OrangeFox-X6821-vendor_boot
-          path: |
-            ${{ github.workspace }}/fox/**/out/target/product/X6821/recovery_9.cpio.lz4
-            ${{ github.workspace }}/fox/**/out/target/product/X6821/OrangeFox*.zip
-            ${{ github.workspace }}/fox/**/out/target/product/X6821/OrangeFox*.img
+          path: ${{ github.workspace }}/out_artifact/recovery_9.cpio.lz4
           if-no-files-found: warn
