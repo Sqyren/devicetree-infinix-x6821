@@ -137,7 +137,7 @@ TW_INCLUDE_FBE_METADATA_DECRYPT := true
 TW_FORCE_KEYMASTER_VER := true
 TW_USE_FSCRYPT_POLICY := 2
 
-TARGET_LDFLAGS += -Wl,--no-keep-memory
+TARGET_LDFLAGS += -Wl,--no-keep-memory -Wl,--reduce-memory-overheads
 
 # OrangeFox Recovery Flags
 FOX_VARIANT := A13
